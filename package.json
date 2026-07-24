@@ -1,0 +1,19 @@
+{
+  "name": "lms-plugin-studyweb",
+  "version": "1.0.0",
+  "description": "Local web search + crawl + RAG tools (studyweb) for LM Studio — a self-hosted Tavily replacement.",
+  "main": "index.js",
+  "scripts": {
+    "dev": "lms dev",
+    "push": "lms push"
+  },
+  "author": "studyweb contributors",
+  "license": "MIT",
+  "dependencies": {
+    "@lmstudio/sdk": "^1.5.0",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.8"
+  }
+}
