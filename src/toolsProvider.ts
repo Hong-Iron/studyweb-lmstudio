@@ -14,14 +14,26 @@ interface SearchResponse {
   answer?: string;
   results?: SearchResultItem[];
 }
+interface UrlSuggestion {
+  title: string;
+  url: string;
+}
 interface ExtractResultItem {
   url: string;
   title: string;
   content: string;
+  recovered_from?: string; // set when the backend recovered a failed/404 URL
+  note?: string;
+}
+interface FailedResultItem {
+  url: string;
+  error: string;
+  suggestions?: UrlSuggestion[];
+  note?: string;
 }
 interface ExtractResponse {
   results?: ExtractResultItem[];
-  failed_results?: { url: string; error: string }[];
+  failed_results?: FailedResultItem[];
 }
 interface RagChunk {
   text: string;
@@ -206,7 +218,10 @@ export async function toolsProvider(ctl: ToolsProviderController) {
       description:
         "Fetch one web page and return its cleaned main text as Markdown. Use " +
         "after web_search to read a promising source in full, or when the user " +
-        "gives you a specific URL to read.",
+        "gives you a specific URL to read. Do NOT invent URLs — if you are not " +
+        "sure a URL exists, search for it first. If the URL is wrong/404, the " +
+        "tool tries to recover the intended page (see recovered_from) or returns " +
+        "suggestions to retry.",
       parameters: { url: z.string() },
       implementation: async ({ url }, ctx) => {
         try {
@@ -222,13 +237,27 @@ export async function toolsProvider(ctl: ToolsProviderController) {
           const r = (data.results ?? [])[0];
           if (!r) {
             const f = (data.failed_results ?? [])[0];
+            if (f?.suggestions?.length) {
+              return JSON.stringify({
+                error: `Could not open ${url}.`,
+                suggestions: f.suggestions,
+                note: f.note ?? "Call open_url on one of these real URLs instead.",
+              });
+            }
             return `Could not read ${url}: ${f?.error ?? "unknown error"}`;
           }
-          return JSON.stringify({
+          const out: Record<string, unknown> = {
             url: r.url,
             title: r.title,
             content: clip(r.content ?? "", 6000),
-          });
+          };
+          if (r.recovered_from) {
+            out.recovered_from = r.recovered_from;
+            out.note = r.note ??
+              "The requested URL failed; this is the closest real page found on the same site.";
+            ctx.status(`Recovered a valid page: ${r.url}`);
+          }
+          return JSON.stringify(out);
         } catch (e) {
           return unreachable(e);
         }
