@@ -32,6 +32,13 @@ interface RagResponse {
   n_chunks?: number;
   chunks?: RagChunk[];
 }
+interface ExtractDataResponse {
+  url: string;
+  method: string;
+  rendered: boolean;
+  data: unknown;
+  warnings: string[];
+}
 
 /**
  * POST JSON to the studyweb backend. Aborts on either the caller's signal
@@ -258,6 +265,45 @@ export async function toolsProvider(ctl: ToolsProviderController) {
             n_documents: data.n_documents,
             n_chunks: data.n_chunks,
             sample_chunks: sample,
+          });
+        } catch (e) {
+          return unreachable(e);
+        }
+      },
+    }),
+  );
+
+  tools.push(
+    tool({
+      name: "extract_data",
+      description:
+        "Extract STRUCTURED data (e.g. product name, price, specs, an options " +
+        "list) from any web page as JSON. Reads standard product markup when " +
+        "present, otherwise reads the page content to pull the requested " +
+        "`fields`. Falls back to a headless browser for JavaScript-rendered " +
+        "pages. Use this when the user wants specific structured facts from a " +
+        "URL rather than the raw page text.",
+      parameters: {
+        url: z.string(),
+        fields: z.array(z.string()).optional(),
+        render: z.enum(["auto", "always", "never"]).optional(),
+      },
+      implementation: async ({ url, fields, render }, ctx) => {
+        try {
+          ctx.status(`Extracting structured data from ${url}…`);
+          const data = await callBackend<ExtractDataResponse>(
+            base,
+            "/extract-data",
+            { url, ...(fields ? { fields } : {}), render: render ?? "auto" },
+            apiKey,
+            timeoutMs,
+            ctx.signal,
+          );
+          if (data.rendered) ctx.status("Rendered with a headless browser.");
+          return JSON.stringify({
+            method: data.method,
+            data: data.data,
+            warnings: data.warnings,
           });
         } catch (e) {
           return unreachable(e);
