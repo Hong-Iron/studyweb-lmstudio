@@ -591,9 +591,10 @@ export async function toolsProvider(ctl: ToolsProviderController) {
           }
           return JSON.stringify({
             summary: data.summary,
-            // Enough to answer and cite; brands and snippets only pad context.
+            // Enough to answer, cite, and say how exact the number is; brands
+            // and snippets only pad context.
             quotes: (data.quotes ?? []).slice(0, 12).map((q) => ({
-              site: q.site, price: q.price, title: q.title, url: q.url,
+              site: q.site, price: q.price, title: q.title, url: q.url, method: q.method,
             })),
             misses: data.misses,
           });
