@@ -1,8 +1,9 @@
 # studyweb-lmstudio
 
 An **LM Studio Tools Provider plugin** that gives any model loaded in the
-LM Studio GUI live web tools — `web_search`, `open_url`, `collect_rag`,
-`extract_data` — powered by the [`studyweb`](../studyweb) backend, plus an
+LM Studio GUI live web tools — `web_search`, `site_search`, `find_prices`,
+`open_url`, `collect_rag`, `extract_data` — powered by the
+[`studyweb`](../studyweb) backend, plus an
 **`ask_expert`** hand-off that lets your local model call an **external API**
 (Claude, OpenAI, NVIDIA NIM…) for the questions it can't do well alone.
 
@@ -94,6 +95,11 @@ the whole turn.
   source-grounded answer. `include_domains` targets sites, e.g. `["danawa.com"]`.
 - **`site_search(site, query, max_results?)`** — search *within* one site via
   its own search page (no external engine), e.g. `danawa.com`, `amazon.com`.
+- **`find_prices(query, sites?, per_site?)`** — what a product costs across
+  several shopping sites at once, cheapest first with min/median/max. Each price
+  is read off the seller's own page, so it is exact and carries its source URL.
+  Sites that couldn't be read are surfaced as warnings in the chat and kept in
+  the result, so a partial check can't be reported as a complete one.
 - **`open_url(url)`** — cleaned main text (Markdown) of one page.
 - **`collect_rag(query, max_results?)`** — RAG-ready chunks with metadata.
 - **`extract_data(url, fields?, render?)`** — structured JSON (name, price,
