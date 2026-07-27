@@ -53,6 +53,27 @@ interface ExtractDataResponse {
   usage?: UsageReport;
 }
 
+interface PriceQuote {
+  site: string;
+  title: string;
+  url: string;
+  price: number | null;
+  currency: string;
+  method: string;
+}
+
+interface PricesResponse {
+  query: string;
+  quotes: PriceQuote[];
+  // null when nothing could be priced — an absent price, not a zero one.
+  summary: {
+    count: number; currency: string; min: number; max: number; median: number;
+    cheapest_url: string; by_site: Record<string, number>;
+  } | null;
+  misses: { site: string; reason: string }[];
+  response_time: number;
+}
+
 /* --------------- model providers (external APIs, via the backend) --------- */
 
 /** What one model call consumed. `cost_usd` is null when the model has no
@@ -521,6 +542,60 @@ export async function toolsProvider(ctl: ToolsProviderController) {
             method: data.method,
             data: data.data,
             warnings: data.warnings,
+          });
+        } catch (e) {
+          return unreachable(e);
+        }
+      },
+    }),
+  );
+
+  tools.push(
+    tool({
+      name: "find_prices",
+      description:
+        "Look up what a product costs across several shopping sites at once and " +
+        "return every price found, cheapest first, with min/median/max. USE THIS " +
+        "FOR ANY 'how much does X cost' QUESTION — do NOT use web_search with " +
+        "site: operators, which returns snippets rather than prices. Each price " +
+        "is read from the seller's own page, so it is exact and carries its " +
+        "source URL. Sites that could not be read come back in `misses`: report " +
+        "those honestly, and never present the remaining prices as if the whole " +
+        "market had been checked. `summary: null` means no price was found, not " +
+        "that the item is free.",
+      parameters: {
+        query: z.string(),
+        sites: z.array(z.string()).optional(),
+        per_site: z.number().int().min(1).max(10).optional(),
+      },
+      implementation: async ({ query, sites, per_site }, ctx) => {
+        try {
+          ctx.status(`Checking prices for "${query}"…`);
+          const data = await callBackend<PricesResponse>(
+            base,
+            "/prices",
+            { query, ...(sites ? { sites } : {}), ...(per_site ? { per_site } : {}) },
+            apiKey,
+            timeoutMs,
+            ctx.signal,
+          );
+          const found = data.quotes?.length ?? 0;
+          const missed = data.misses?.length ?? 0;
+          ctx.status(
+            found
+              ? `${found} price(s)` + (missed ? `, ${missed} site(s) unreadable` : "")
+              : "No prices found.",
+          );
+          if (missed) {
+            for (const m of data.misses) ctx.warn(`${m.site}: ${m.reason}`);
+          }
+          return JSON.stringify({
+            summary: data.summary,
+            // Enough to answer and cite; brands and snippets only pad context.
+            quotes: (data.quotes ?? []).slice(0, 12).map((q) => ({
+              site: q.site, price: q.price, title: q.title, url: q.url,
+            })),
+            misses: data.misses,
           });
         } catch (e) {
           return unreachable(e);
