@@ -3,7 +3,7 @@
 An **LM Studio Tools Provider plugin** that gives any model loaded in the
 LM Studio GUI live web tools — `web_search`, `site_search`, `find_prices`,
 `open_url`, `collect_rag`, `extract_data` — powered by the
-[`studyweb`](../studyweb) backend, plus an
+[`studyweb`](https://github.com/Hong-Iron/studyWeb) backend, plus an
 **`ask_expert`** hand-off that lets your local model call an **external API**
 (Claude, OpenAI, NVIDIA NIM…) for the questions it can't do well alone.
 
@@ -29,9 +29,10 @@ tool needs one: the `ask_expert` hand-off, and optionally `extract_data`.
 
 ## Prerequisites
 
-1. **Run the studyweb backend** (from the `studyweb` project):
+1. **Run the [studyweb](https://github.com/Hong-Iron/studyWeb) backend** — this
+   plugin does nothing without it:
    ```bash
-   pip install /path/to/studyweb
+   pipx install "git+https://github.com/Hong-Iron/studyWeb"
    studyweb serve --port 8787        # keep this running
    ```
 2. **LM Studio** with a **tool-capable model** loaded (e.g. a Gemma/Qwen/Llama
@@ -150,6 +151,22 @@ inventing a figure; fix it with `studyweb pricing --write` on the backend.
 # set `owner` in manifest.json to your LM Studio Hub username first
 lms push
 ```
+
+## Part of the studyweb suite
+
+A local, free, private stack for web search + crawl + RAG — a self-hosted
+alternative to hosted search APIs. Three separately-published projects:
+
+| Project | What it is |
+|---|---|
+| [**studyweb**](https://github.com/Hong-Iron/studyWeb) | The Python engine: search, crawl, clean, RAG chunking, multi-site price lookup, a multi-provider model layer with usage/cost accounting, a CLI, and a Tavily-compatible HTTP API. **Required by this plugin.** |
+| **studyweb-lmstudio** | This plugin. |
+| [**studyweb-obsidian**](https://github.com/Hong-Iron/studyweb-obsidian) | An Obsidian plugin — a right-pane chat with a local *or* cloud model and the same web tools, connection status lights, per-answer token/cost usage, and one-click "save research to note". |
+
+The backend's [`docs/llm-guide.md`](https://github.com/Hong-Iron/studyWeb/blob/main/docs/llm-guide.md)
+is written for the *model*: which tool answers which question, and why `site:`
+operators must never appear in a query. Worth pasting into a system prompt if a
+small model keeps misusing the tools.
 
 ## License
 
