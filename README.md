@@ -50,6 +50,40 @@ lms dev --install    # install into LM Studio permanently
 The plugin then appears in LM Studio's **Program → Plugins** list. Enable it for
 a chat and the model can call the tools.
 
+## Set the system prompt (do this — it is most of the quality)
+
+A plugin can register tools; it cannot set your system prompt. Paste one in
+yourself, or a 30B will call `web_search` for a price question, put `site:` in a
+query, and report a number no tool returned.
+
+```bash
+curl -s localhost:8787/tool-schema | python -c "import json,sys; print(json.load(sys.stdin)['system_prompt'])"
+```
+
+Paste that into LM Studio's **System Prompt** box — per chat, or on the model so
+every chat gets it. It is the prompt `studyweb`'s own agent runs with, and it is
+written for exactly this case: a 30–80B local that loses the middle of long
+prose, inverts a bare "never do X", and defaults to `web_search` whenever the
+routing is ambiguous. The same text is in
+[`docs/system-prompt.md`](https://github.com/Hong-Iron/studyWeb/blob/main/docs/system-prompt.md)
+if you would rather copy it out of a file.
+
+Then append this — two tools only this plugin adds, so the backend's prompt does
+not mention them:
+
+```text
+TWO MORE TOOLS (LM Studio plugin only)
+  a tool keeps failing and you are about to
+  tell the user something is broken           -> studyweb_status() first
+  your own attempt with the tools above has
+  genuinely failed                            -> ask_expert(question)
+studyweb_status() reports whether the backend and each model provider is
+reachable, and what has been spent.
+ask_expert(question) hands the question to an external model that researches it
+with these same tools. It is slow and it costs money. It is a last resort, not
+a shortcut past a tool you have not tried yet.
+```
+
 ## Configuration (per-chat, in the LM Studio GUI)
 
 | Setting | Default | Notes |
