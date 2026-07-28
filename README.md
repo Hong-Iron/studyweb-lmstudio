@@ -163,10 +163,17 @@ alternative to hosted search APIs. Three separately-published projects:
 | **studyweb-lmstudio** | This plugin. |
 | [**studyweb-obsidian**](https://github.com/Hong-Iron/studyweb-obsidian) | An Obsidian plugin — a right-pane chat with a local *or* cloud model and the same web tools, connection status lights, per-answer token/cost usage, and one-click "save research to note". |
 
-The backend's [`docs/llm-guide.md`](https://github.com/Hong-Iron/studyWeb/blob/main/docs/llm-guide.md)
-is written for the *model*: which tool answers which question, and why `site:`
-operators must never appear in a query. Worth pasting into a system prompt if a
-small model keeps misusing the tools.
+Two of the backend's documents are written for the *model*, and both are worth
+having in front of a small one that keeps misusing the tools:
+
+- [`docs/system-prompt.md`](https://github.com/Hong-Iron/studyWeb/blob/main/docs/system-prompt.md)
+  — paste the block straight into LM Studio's **System Prompt** box (per chat,
+  or on the model itself). It is what `studyweb`'s own agent runs with, plus a
+  paragraph for the two tools only this plugin adds.
+- [`docs/llm-guide.md`](https://github.com/Hong-Iron/studyWeb/blob/main/docs/llm-guide.md)
+  — the long version with worked examples: which tool answers which question,
+  why `site:` operators must never appear in a query, and how to read a price
+  result's `method` and `misses`.
 
 ## License
 
